@@ -1,0 +1,3 @@
+{
+  "demo": {"command": ["python3", "/workspace/mcp_server.py"]}
+}
