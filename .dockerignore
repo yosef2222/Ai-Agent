@@ -1,0 +1,5 @@
+*
+!Dockerfile.sandbox
+!infra/
+!infra/Dockerfile.calendar
+!infra/calendar_entrypoint.py

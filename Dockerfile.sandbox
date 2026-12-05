@@ -1,0 +1,10 @@
+# Native official PowerShell 7 LTS images for Intel and Apple Silicon/ARM.
+ARG TARGETARCH
+FROM mcr.microsoft.com/powershell:7.4-azurelinux-3.0 AS base-amd64
+RUN tdnf install -y python3 ca-certificates && tdnf clean all
+FROM mcr.microsoft.com/powershell:7.4-azurelinux-3.0-arm64 AS base-arm64
+RUN tdnf install -y python3 ca-certificates && tdnf clean all
+FROM base-${TARGETARCH} AS sandbox
+ENV HOME=/tmp DOTNET_PROCESSOR_COUNT=2 POWERSHELL_TELEMETRY_OPTOUT=1 POWERSHELL_UPDATECHECK=Off
+WORKDIR /workspace
+CMD ["sh"]

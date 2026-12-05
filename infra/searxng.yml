@@ -1,0 +1,26 @@
+use_default_settings:
+  engines:
+    keep_only:
+      - qwant
+      - yahoo
+      - mwmbl
+      - wikipedia
+server:
+  limiter: false
+  image_proxy: false
+search:
+  safe_search: 2
+  formats:
+    - html
+    - json
+outgoing:
+  request_timeout: 8.0
+engines:
+  - name: qwant
+    disabled: false
+  - name: yahoo
+    disabled: false
+  - name: mwmbl
+    disabled: false
+  - name: wikipedia
+    disabled: false

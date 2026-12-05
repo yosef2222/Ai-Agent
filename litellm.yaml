@@ -1,0 +1,13 @@
+model_list:
+  - model_name: assistant
+    litellm_params:
+      model: os.environ/UPSTREAM_MODEL
+      api_key: os.environ/UPSTREAM_API_KEY
+      api_base: os.environ/UPSTREAM_API_BASE
+      timeout: 75
+litellm_settings:
+  num_retries: 0
+  request_timeout: 75
+general_settings:
+  store_model_in_db: true
+  master_key: os.environ/LLM_GATEWAY_KEY

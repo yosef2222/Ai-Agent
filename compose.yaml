@@ -1,0 +1,71 @@
+services:
+  home:
+    image: ghcr.io/home-assistant/home-assistant@sha256:c9919da0a62f34530d1c640e15c4ec145e86360e22c30d6c55fb59304824f6b6
+    profiles: ["home-demo"]
+    ports: ["127.0.0.1:8123:8123"]
+    volumes:
+      - home-data:/config
+      - ./infra/home-assistant.yaml:/config/configuration.yaml:ro
+    environment:
+      TZ: Asia/Tomsk
+    mem_limit: 1g
+  gateway:
+    image: ghcr.io/berriai/litellm@sha256:2a7674629d3fe9307c7906a2d72488de6a875e27228fbe0332756753ec4d24b2
+    ports: ["127.0.0.1:4000:4000"]
+    environment:
+      DATABASE_URL: postgresql://agent:${MODEL_DB_PASSWORD}@model-db:5432/litellm
+      STORE_MODEL_IN_DB: "True"
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY}
+      UPSTREAM_MODEL: ${UPSTREAM_MODEL}
+      UPSTREAM_API_BASE: ${UPSTREAM_API_BASE}
+      UPSTREAM_API_KEY: ${UPSTREAM_API_KEY}
+      LLM_GATEWAY_KEY: ${LLM_GATEWAY_KEY}
+    volumes: ["${LLM_PROXY_CONFIG:-./litellm.yaml}:/app/config.yaml:ro"]
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    depends_on:
+      model-db:
+        condition: service_healthy
+  model-db:
+    image: postgres@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685
+    environment:
+      POSTGRES_USER: agent
+      POSTGRES_PASSWORD: ${MODEL_DB_PASSWORD}
+      POSTGRES_DB: litellm
+    volumes: ["model-db-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agent -d litellm"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+  jaeger:
+    image: jaegertracing/all-in-one@sha256:4fd2d70fa347d6a47e79fcb06b1c177e6079f92cba88b083153d56263082135e
+    ports: ["127.0.0.1:16686:16686", "127.0.0.1:4318:4318"]
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+  search:
+    image: searxng/searxng@sha256:a20a461d9fc6b6ac3715291d8aa2b180ba0ce479a0663cbe068a5ee95e77f7b9
+    ports: ["127.0.0.1:8088:8080"]
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET}
+    volumes: ["./infra/searxng.yml:/etc/searxng/settings.yml:ro"]
+    mem_limit: 512m
+  calendar:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.calendar
+    ports: ["127.0.0.1:5232:5232"]
+    environment:
+      CALDAV_USERNAME: ${CALDAV_USERNAME:-owner}
+      CALDAV_PASSWORD: ${CALDAV_PASSWORD}
+    volumes: ["calendar-data:/data"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+
+volumes:
+  model-db-data:
+  home-data:
+  calendar-data:

@@ -1,0 +1,7 @@
+FROM python:3.12-slim
+ARG RADICALE_VERSION=3.5.10
+RUN pip install --no-cache-dir "Radicale[bcrypt]==${RADICALE_VERSION}" && mkdir -p /data && chown 1000:1000 /data
+COPY infra/calendar_entrypoint.py /opt/calendar_entrypoint.py
+USER 1000:1000
+EXPOSE 5232
+CMD ["python", "/opt/calendar_entrypoint.py"]

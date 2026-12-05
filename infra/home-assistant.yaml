@@ -1,0 +1,12 @@
+# Explicit demonstration instance; no physical devices are connected.
+homeassistant:
+  name: Assistant Lab — виртуальный дом
+  time_zone: Asia/Tomsk
+  country: RU
+  unit_system: metric
+frontend:
+api:
+history:
+recorder:
+logbook:
+demo:
