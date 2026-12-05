@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "personal-agent-lab"
+version = "1.0.0"
+description = "Самописный персональный AI-ассистент: ядро и harness"
+requires-python = ">=3.11"
+dependencies = ["tzdata; sys_platform == 'win32'"]
+
+[project.scripts]
+personal-agent = "assistant.__main__:main"
+
+[tool.setuptools.package-data]
+assistant = ["static/*"]
+
+[tool.setuptools.packages.find]
+include = ["assistant*"]
