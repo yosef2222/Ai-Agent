@@ -1,0 +1,209 @@
+{
+  "cases": [
+    {
+      "variant": "before",
+      "case": "short",
+      "status": "done",
+      "quality_pass": true,
+      "calls": 1,
+      "input_tokens": 2633,
+      "output_tokens": 6,
+      "cost_usd": 0.0007971,
+      "seconds": 1.24,
+      "answer": "Соединение работает.",
+      "tool_calls": []
+    },
+    {
+      "variant": "before",
+      "case": "old_unrelated",
+      "status": "done",
+      "quality_pass": true,
+      "calls": 1,
+      "input_tokens": 5956,
+      "output_tokens": 1,
+      "cost_usd": 0.001788,
+      "seconds": 0.86,
+      "answer": "56",
+      "tool_calls": [
+        {
+          "id": "call_history_fixture",
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "arguments": "{\"path\":\"data.txt\"}"
+          }
+        }
+      ]
+    },
+    {
+      "variant": "before",
+      "case": "old_detail",
+      "status": "done",
+      "quality_pass": true,
+      "calls": 1,
+      "input_tokens": 5985,
+      "output_tokens": 4,
+      "cost_usd": 0.0018003,
+      "seconds": 0.84,
+      "answer": "violet-42",
+      "tool_calls": [
+        {
+          "id": "call_history_fixture",
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "arguments": "{\"path\":\"data.txt\"}"
+          }
+        }
+      ]
+    },
+    {
+      "variant": "before",
+      "case": "file_workflow",
+      "status": "done",
+      "quality_pass": true,
+      "calls": 3,
+      "input_tokens": 8202,
+      "output_tokens": 125,
+      "cost_usd": 0.0026106000000000002,
+      "seconds": 2.73,
+      "answer": "Файл `check.txt` создан, содержимое проверено:\n\n```\nTOKEN_TEST_OK\n```\n\nВсё сходится.",
+      "tool_calls": [
+        {
+          "index": 0,
+          "function": {
+            "arguments": "{\"path\": \"check.txt\", \"content\": \"TOKEN_TEST_OK\\n\"}",
+            "name": "write_file"
+          },
+          "id": "call_00_xRjt2eOBca71XkUpAw1C7151",
+          "type": "function"
+        },
+        {
+          "index": 0,
+          "function": {
+            "arguments": "{\"path\": \"check.txt\"}",
+            "name": "read_file"
+          },
+          "id": "call_00_wzdiBDUWQWLKmPYp0WTG2934",
+          "type": "function"
+        }
+      ]
+    },
+    {
+      "variant": "after",
+      "case": "short",
+      "status": "done",
+      "quality_pass": true,
+      "calls": 1,
+      "input_tokens": 2445,
+      "output_tokens": 6,
+      "cost_usd": 0.0007407000000000001,
+      "seconds": 0.73,
+      "answer": "Соединение работает.",
+      "tool_calls": []
+    },
+    {
+      "variant": "after",
+      "case": "old_unrelated",
+      "status": "done",
+      "quality_pass": true,
+      "calls": 1,
+      "input_tokens": 2757,
+      "output_tokens": 1,
+      "cost_usd": 0.0008283,
+      "seconds": 0.94,
+      "answer": "56",
+      "tool_calls": [
+        {
+          "id": "call_history_fixture",
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "arguments": "{\"path\":\"data.txt\"}"
+          }
+        }
+      ]
+    },
+    {
+      "variant": "after",
+      "case": "old_detail",
+      "status": "done",
+      "quality_pass": true,
+      "calls": 2,
+      "input_tokens": 5803,
+      "output_tokens": 65,
+      "cost_usd": 0.0018189,
+      "seconds": 1.51,
+      "answer": "violet-42",
+      "tool_calls": [
+        {
+          "id": "call_history_fixture",
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "arguments": "{\"path\":\"data.txt\"}"
+          }
+        },
+        {
+          "index": 0,
+          "function": {
+            "arguments": "{\"call_id\": \"call_history_fixture\", \"query\": \"TARGET\"}",
+            "name": "history_tool_result"
+          },
+          "id": "call_00_QKjaf2TIpv6olC1dxMPR4761",
+          "type": "function"
+        }
+      ]
+    },
+    {
+      "variant": "after",
+      "case": "file_workflow",
+      "status": "done",
+      "quality_pass": true,
+      "calls": 3,
+      "input_tokens": 7624,
+      "output_tokens": 116,
+      "cost_usd": 0.0024264,
+      "seconds": 3.09,
+      "answer": "Готово: `check.txt` создан, содержимое — `TOKEN_TEST_OK`.",
+      "tool_calls": [
+        {
+          "index": 0,
+          "function": {
+            "arguments": "{\"path\": \"check.txt\", \"content\": \"TOKEN_TEST_OK\\n\"}",
+            "name": "write_file"
+          },
+          "id": "call_00_RfP6FseeVacAgi5MbRCO9380",
+          "type": "function"
+        },
+        {
+          "index": 0,
+          "function": {
+            "arguments": "{\"path\": \"check.txt\"}",
+            "name": "read_file"
+          },
+          "id": "call_00_P5JMxCWGkDycgG6sLPYm8678",
+          "type": "function"
+        }
+      ]
+    }
+  ],
+  "scope": "Same synthetic prompts, clean isolated workspace/state per case; real model, one run per variant. Provider usage, not byte estimates. No personal data.",
+  "before": {
+    "calls": 6,
+    "input_tokens": 22776,
+    "output_tokens": 136,
+    "cost_usd": 0.006996,
+    "quality_pass": true
+  },
+  "after": {
+    "calls": 7,
+    "input_tokens": 18629,
+    "output_tokens": 188,
+    "cost_usd": 0.0058143,
+    "quality_pass": true
+  },
+  "input_reduction_percent": 18.21,
+  "total_reduction_percent": 17.87,
+  "quality_criteria": "Short answer completed; multiplication=56; historical TARGET=violet-42; file content TOKEN_TEST_OK with optional trailing newline and a read_file verification."
+}
