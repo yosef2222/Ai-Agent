@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "traces": 1,
+  "spans": 4,
+  "service": "personal-agent",
+  "export": "OTLP/HTTP JSON"
+}

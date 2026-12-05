@@ -1,0 +1,22 @@
+{
+  "linux": {
+    "exit_code": 0,
+    "output": "Python 3.12.16\n"
+  },
+  "powershell": {
+    "exit_code": 0,
+    "output": "7.4.6\n"
+  },
+  "readonly_root_denied": true,
+  "network_denied": true,
+  "timeout": "container terminated on timeout",
+  "mcp_in_docker": {
+    "content": [
+      {
+        "type": "text",
+        "text": "MCP isolated"
+      }
+    ]
+  },
+  "status": "PASS"
+}

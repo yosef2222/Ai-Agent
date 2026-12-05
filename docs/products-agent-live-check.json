@@ -1,0 +1,220 @@
+{
+  "status": "done",
+  "prompt": "Найди книгу ISBN 9780135957059 на маркетплейсах, сравни проверенные цены в EUR и наличие. Используй products_search. Отдельно сравни новые и подержанные экземпляры, укажи источники. Ошибки источников не скрывай.",
+  "answer": "# ISBN 9780135957059 — «The Pragmatic Programmer», 20th Anniversary Edition (2nd ed.)\n\nПроверка выполнена 05.12.2026 (время инструмента: 2026-12-04 18:10 UTC). Все цены — EUR, один и тот же GTIN у всех предложений.\n\n## Новые экземпляры (NewCondition)\n| Цена | Магазин | Продавец | Наличие |\n|---|---|---|---|\n| **39,43 €** (минимум) | abebooks.de | tampabaybooksllc | InStock |\n| 44,64 € | booklooker.de | — | OnlineOnly |\n| 44,64 € | booklooker.de | — | OnlineOnly |\n| 44,64 € | booklooker.de | — | OnlineOnly |\n| 45,10 € | booklooker.de | — | OnlineOnly |\n| 45,81 € | booklooker.de | — | OnlineOnly |\n| 45,90 € | booklooker.de | — | OnlineOnly |\n| 45,95 € | booklooker.de | — | OnlineOnly |\n| 46,45 € | booklooker.de | — | OnlineOnly |\n\nРазброс новых: **39,43–46,45 €** (все подтверждённо в наличии).\n\n## Подержанные экземпляры (UsedCondition)\n| Цена | Магазин | Наличие |\n|---|---|---|\n| **37,02 €** (минимум) | booklooker.de | OnlineOnly (in_stock=true) |\n\nЕдинственное подержанное предложение в выдаче — 37,02 €, дороже, чем «новый» вариант за 39,43 €, разница всего 2,41 €. Экономического смысла брать б/у в этом сравнении почти нет.\n\n## Выводы\n- Абсолютный минимум по цене: **37,02 €** (б/у, booklooker.de), минимум за новый: **39,43 €** (abebooks.de, продавец tampabaybooksllc).\n- Лучшее соотношение «цена/состояние» — новый экземпляр за 39,43 € на abebooks.de.\n- Источники: www.booklooker.de (карточка-агрегатор по ISBN: https://www.booklooker.de/Bücher/Angebote/isbn=9780135957059), www.abebooks.de (карточка https://www.abebooks.de/servlet/BookDetailsPL?bi=32549782111). Данные — Schema.org Product/Offer, проверено 2 источника, всего 19 предложений.\n\n## Ошибки и ограничения (не скрываю)\n- **ozon.ru** — ошибка: «Нет карточек этого маркетплейса в выдаче».\n- **wildberries.ru** — та же ошибка.\n- **market.yandex.ru** — та же ошибка.\n  Это отсутствие карточек в выдаче инструмента, а **не** доказательство, что книги нет в продаже на этих маркетплейсах.\n- Не учтены доставка, регион, налоги и скидки аккаунта; «OnlineOnly» означает доступность только онлайн-заказом.\n- У предложений booklooker.de продавец не указан.\n\nМогу дополнительно поискать по прямым ссылкам (например, amazon.de или конкретные карточки), если дадите URL — сравню в тех же условиях.",
+  "tool_calls": [
+    "products_search"
+  ],
+  "tool_results": [
+    {
+      "ok": true,
+      "result": {
+        "query": "9780135957059",
+        "checked_at": "2026-12-04T18:10:09.387378+00:00",
+        "offers": [
+          {
+            "title": "Pragmatic Programmer, The: Your journey to mastery, 20th Anniversary Edition",
+            "price": 37.02,
+            "currency": "EUR",
+            "availability": "OnlineOnly",
+            "in_stock": true,
+            "seller": "",
+            "condition": "UsedCondition",
+            "gtin": "9780135957059",
+            "model": "",
+            "url": "https://www.booklooker.de/B%C3%BCcher/David-und-Andrew-Hunt-Thomas+Pragmatic-Programmer-The-Your-journey-to-mastery-20th-Anniversary/id/A02UMlNS01ZZv",
+            "source_url": "https://www.booklooker.de/B%C3%BCcher/Angebote/isbn=9780135957059",
+            "source": "Schema.org Product/Offer",
+            "marketplace": "www.booklooker.de",
+            "checked_at": "2026-12-04T18:10:09.387378+00:00"
+          },
+          {
+            "title": "The Pragmatic Programmer: Your Journey To Mastery, 20th Anniversary Edition (2nd Edition)",
+            "price": 39.43,
+            "currency": "EUR",
+            "availability": "InStock",
+            "in_stock": true,
+            "seller": "tampabaybooksllc",
+            "condition": "NewCondition",
+            "gtin": "9780135957059",
+            "model": "",
+            "url": "https://www.abebooks.de/Pragmatic-Programmer-Journey-Mastery-20th-Anniversary/32549782111/bd",
+            "source_url": "https://www.abebooks.de/servlet/BookDetailsPL?bi=32549782111",
+            "source": "Schema.org Product/Offer",
+            "marketplace": "www.abebooks.de",
+            "checked_at": "2026-12-04T18:10:09.387378+00:00"
+          },
+          {
+            "title": "Pragmatic Programmer, The: Your journey to mastery, 20th Anniversary Edition",
+            "price": 44.64,
+            "currency": "EUR",
+            "availability": "OnlineOnly",
+            "in_stock": true,
+            "seller": "",
+            "condition": "NewCondition",
+            "gtin": "9780135957059",
+            "model": "",
+            "url": "https://www.booklooker.de/B%C3%BCcher/Andrew-Hunt+The-Pragmatic-Programmer-journey-to-mastery-20th-Anniversary-Edition-2-e/id/A02Kcwgr01ZZ8",
+            "source_url": "https://www.booklooker.de/B%C3%BCcher/Angebote/isbn=9780135957059",
+            "source": "Schema.org Product/Offer",
+            "marketplace": "www.booklooker.de",
+            "checked_at": "2026-12-04T18:10:09.387378+00:00"
+          },
+          {
+            "title": "Pragmatic Programmer, The: Your journey to mastery, 20th Anniversary Edition",
+            "price": 44.64,
+            "currency": "EUR",
+            "availability": "OnlineOnly",
+            "in_stock": true,
+            "seller": "",
+            "condition": "NewCondition",
+            "gtin": "9780135957059",
+            "model": "",
+            "url": "https://www.booklooker.de/B%C3%BCcher/Andrew-Hunt+The-Pragmatic-Programmer-journey-to-mastery-20th-Anniversary-Edition-2-e/id/A02KcBYl01ZZN",
+            "source_url": "https://www.booklooker.de/B%C3%BCcher/Angebote/isbn=9780135957059",
+            "source": "Schema.org Product/Offer",
+            "marketplace": "www.booklooker.de",
+            "checked_at": "2026-12-04T18:10:09.387378+00:00"
+          },
+          {
+            "title": "Pragmatic Programmer, The: Your journey to mastery, 20th Anniversary Edition",
+            "price": 44.64,
+            "currency": "EUR",
+            "availability": "OnlineOnly",
+            "in_stock": true,
+            "seller": "",
+            "condition": "NewCondition",
+            "gtin": "9780135957059",
+            "model": "",
+            "url": "https://www.booklooker.de/B%C3%BCcher/Andrew-Hunt+The-Pragmatic-Programmer-journey-to-mastery-20th-Anniversary-Edition-2-e/id/A02KcCuu01ZZN",
+            "source_url": "https://www.booklooker.de/B%C3%BCcher/Angebote/isbn=9780135957059",
+            "source": "Schema.org Product/Offer",
+            "marketplace": "www.booklooker.de",
+            "checked_at": "2026-12-04T18:10:09.387378+00:00"
+          },
+          {
+            "title": "Pragmatic Programmer, The: Your journey to mastery, 20th Anniversary Edition",
+            "price": 45.1,
+            "currency": "EUR",
+            "availability": "OnlineOnly",
+            "in_stock": true,
+            "seller": "",
+            "condition": "NewCondition",
+            "gtin": "9780135957059",
+            "model": "",
+            "url": "https://www.booklooker.de/B%C3%BCcher/David-Thomas+The-Pragmatic-Programmer-journey-to-mastery-20th-Anniversary-Edition-2-e-your-journey/id/A02Uqr3a01ZZz",
+            "source_url": "https://www.booklooker.de/B%C3%BCcher/Angebote/isbn=9780135957059",
+            "source": "Schema.org Product/Offer",
+            "marketplace": "www.booklooker.de",
+            "checked_at": "2026-12-04T18:10:09.387378+00:00"
+          },
+          {
+            "title": "Pragmatic Programmer, The: Your journey to mastery, 20th Anniversary Edition",
+            "price": 45.81,
+            "currency": "EUR",
+            "availability": "OnlineOnly",
+            "in_stock": true,
+            "seller": "",
+            "condition": "NewCondition",
+            "gtin": "9780135957059",
+            "model": "",
+            "url": "https://www.booklooker.de/B%C3%BCcher/David-Thomas+The-Pragmatic-Programmer-journey-to-mastery-20th-Anniversary-Edition-2-e-your-journey/id/A02UrubT01ZZ2",
+            "source_url": "https://www.booklooker.de/B%C3%BCcher/Angebote/isbn=9780135957059",
+            "source": "Schema.org Product/Offer",
+            "marketplace": "www.booklooker.de",
+            "checked_at": "2026-12-04T18:10:09.387378+00:00"
+          },
+          {
+            "title": "Pragmatic Programmer, The: Your journey to mastery, 20th Anniversary Edition",
+            "price": 45.9,
+            "currency": "EUR",
+            "availability": "OnlineOnly",
+            "in_stock": true,
+            "seller": "",
+            "condition": "NewCondition",
+            "gtin": "9780135957059",
+            "model": "",
+            "url": "https://www.booklooker.de/B%C3%BCcher/David-Thomas+The-Pragmatic-Programmer-journey-to-mastery-20th-Anniversary-Edition-2-e-your-journey/id/A02UInAI01ZZQ",
+            "source_url": "https://www.booklooker.de/B%C3%BCcher/Angebote/isbn=9780135957059",
+            "source": "Schema.org Product/Offer",
+            "marketplace": "www.booklooker.de",
+            "checked_at": "2026-12-04T18:10:09.387378+00:00"
+          },
+          {
+            "title": "Pragmatic Programmer, The: Your journey to mastery, 20th Anniversary Edition",
+            "price": 45.95,
+            "currency": "EUR",
+            "availability": "OnlineOnly",
+            "in_stock": true,
+            "seller": "",
+            "condition": "NewCondition",
+            "gtin": "9780135957059",
+            "model": "",
+            "url": "https://www.booklooker.de/B%C3%BCcher/David-Hunt-Thomas+The-Pragmatic-Programmer/id/A02JSEE701ZZz",
+            "source_url": "https://www.booklooker.de/B%C3%BCcher/Angebote/isbn=9780135957059",
+            "source": "Schema.org Product/Offer",
+            "marketplace": "www.booklooker.de",
+            "checked_at": "2026-12-04T18:10:09.387378+00:00"
+          },
+          {
+            "title": "Pragmatic Programmer, The: Your journey to mastery, 20th Anniversary Edition",
+            "price": 46.45,
+            "currency": "EUR",
+            "availability": "OnlineOnly",
+            "in_stock": true,
+            "seller": "",
+            "condition": "NewCondition",
+            "gtin": "9780135957059",
+            "model": "",
+            "url": "https://www.booklooker.de/B%C3%BCcher/Andrew-Hunt+The-Pragmatic-Programmer-journey-to-mastery-20th-Anniversary-Edition-2-e/id/A02KcwsD01ZZU",
+            "source_url": "https://www.booklooker.de/B%C3%BCcher/Angebote/isbn=9780135957059",
+            "source": "Schema.org Product/Offer",
+            "marketplace": "www.booklooker.de",
+            "checked_at": "2026-12-04T18:10:09.387378+00:00"
+          }
+        ],
+        "matching_offers": 19,
+        "offers_before_filters": 19,
+        "comparable_products": [
+          {
+            "gtin": "9780135957059",
+            "currency": "EUR",
+            "condition": "UsedCondition",
+            "lowest_price": 37.02,
+            "sources": [
+              "www.abebooks.de",
+              "www.booklooker.de"
+            ]
+          },
+          {
+            "gtin": "9780135957059",
+            "currency": "EUR",
+            "condition": "NewCondition",
+            "lowest_price": 39.43,
+            "sources": [
+              "www.abebooks.de",
+              "www.booklooker.de"
+            ]
+          }
+        ],
+        "sources_checked": 2,
+        "errors": [
+          {
+            "source": "ozon.ru",
+            "reason": "Нет карточек этого маркетплейса в выдаче"
+          },
+          {
+            "source": "wildberries.ru",
+            "reason": "Нет карточек этого маркетплейса в выдаче"
+          },
+          {
+            "source": "market.yandex.ru",
+            "reason": "Нет карточек этого маркетплейса в выдаче"
+          }
+        ],
+        "status": "offers_found",
+        "note": "Цена и наличие взяты из карточки на момент проверки. Доставка, регион и скидки аккаунта не учтены. Сортировка внутри валюты; одинаковость товара подтверждается только общим GTIN. Не смешивай разные модели и комплектации. Unknown — наличие не подтверждено. Пустая выдача и ошибки не означают, что товара нет в продаже."
+      }
+    }
+  ]
+}

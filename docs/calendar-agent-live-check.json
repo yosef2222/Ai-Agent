@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "real_model": "DeepSeek Flash",
+  "user_consent_scope": "entire connected personal calendar",
+  "tool_calls": [
+    "calendar_remote_read"
+  ],
+  "calendar_data_sent_to_model": true,
+  "events_received": 1,
+  "calendar_modified": false,
+  "total_spend_upper_usd": 0.015293
+}

@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "real_model": true,
+  "native_tools": [
+    "web_search",
+    "calendar_external",
+    "github"
+  ],
+  "only_public_sources": true,
+  "personal_calendar_not_sent": true,
+  "total_model_spend_upper_usd": 0.010094
+}

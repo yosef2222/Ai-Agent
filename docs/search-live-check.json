@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "provider": "local SearXNG",
+  "elapsed_seconds": 2.02,
+  "result_count": 5,
+  "hosts": [
+    "docs.python.org",
+    "docs.python.org",
+    "www.python.org",
+    "www.python.org",
+    "github.com"
+  ],
+  "official_documentation_found": true
+}

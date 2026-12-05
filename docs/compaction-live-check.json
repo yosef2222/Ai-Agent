@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "real_model": true,
+  "latest_turn_preserved": true,
+  "important_fact_preserved": true,
+  "context_estimate_before": 11530,
+  "context_estimate_after": 2530,
+  "elapsed_seconds": 8.19,
+  "cost_upper_estimate_usd": 0.001673
+}

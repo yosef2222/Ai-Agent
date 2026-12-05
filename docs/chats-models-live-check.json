@@ -1,0 +1,18 @@
+{
+  "custom_api_registration": "PASS",
+  "native_tool_probe": {
+    "connected": true,
+    "tool_calling": true,
+    "message": "Модель отвечает, tool calling проверен."
+  },
+  "gateway_restart_persistence": "PASS",
+  "chat_isolation": "PASS_HISTORY_MEMORY_TASKS_AND_MODEL_SELECTION",
+  "post_restart_probe": {
+    "connected": true,
+    "tool_calling": true,
+    "message": "Модель отвечает, tool calling проверен."
+  },
+  "upstream_key_absent_from_database_plaintext": true,
+  "chat_b_answer": "В памяти ничего не найдено: ни по запросу «тестовый код», ни по «код». Сохранённого кода нет — угадывать не буду. Если хотите, продиктуйте его снова, и я сохраню.",
+  "custom_model_task": "PASS"
+}

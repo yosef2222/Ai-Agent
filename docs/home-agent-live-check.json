@@ -1,0 +1,131 @@
+{
+  "status": "done",
+  "prompt": "Проверь виртуальную light.bed_light через home_devices. Затем включи её home_control, выключи её home_control и сообщи оба результата confirmed. Это согласованная проверка виртуального стенда, физического оборудования нет.",
+  "answer": "Проверка выполнена на **виртуальном стенде** (demo=true) — физического оборудования нет, это симулятор Home Assistant.\n\n**Исходное состояние** (`home_devices`): `light.bed_light` (Bed Light) — `off`.\n\n**1) Включение** (`home_control`, turn_on):\n- before: `off` → after: `on`\n- **confirmed: true**\n- Примечание инструмента: виртуальное устройство демонстрационного стенда, физической лампы нет.\n\n**2) Выключение** (`home_control`, turn_off):\n- before: `on` → after: `off`\n- **confirmed: true**\n- То же примечание: физической лампы нет.\n\n**Итоговая проверка** (`home_devices`): `light.bed_light` — `off`, остальные устройства без изменений (ceiling_lights, kitchen_lights, office_rgbw_lights, living_room_rgbww_lights, entrance_color_white_lights — `on`; switch.decorative_lights — `on`; switch.ac — `off`).\n\nОба результата подтверждены (confirmed=true), состояние вернулось к исходному.",
+  "tool_calls": [
+    "home_devices",
+    "home_control",
+    "home_control",
+    "home_devices"
+  ],
+  "tool_results": [
+    {
+      "ok": true,
+      "result": {
+        "demo": true,
+        "devices": [
+          {
+            "entity_id": "light.bed_light",
+            "name": "Bed Light",
+            "state": "off"
+          },
+          {
+            "entity_id": "light.ceiling_lights",
+            "name": "Ceiling Lights",
+            "state": "on"
+          },
+          {
+            "entity_id": "light.kitchen_lights",
+            "name": "Kitchen Lights",
+            "state": "on"
+          },
+          {
+            "entity_id": "light.office_rgbw_lights",
+            "name": "Office RGBW Lights",
+            "state": "on"
+          },
+          {
+            "entity_id": "light.living_room_rgbww_lights",
+            "name": "Living Room RGBWW Lights",
+            "state": "on"
+          },
+          {
+            "entity_id": "light.entrance_color_white_lights",
+            "name": "Entrance Color + White Lights",
+            "state": "on"
+          },
+          {
+            "entity_id": "switch.decorative_lights",
+            "name": "Decorative Lights",
+            "state": "on"
+          },
+          {
+            "entity_id": "switch.ac",
+            "name": "AC",
+            "state": "off"
+          }
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "result": {
+        "entity_id": "light.bed_light",
+        "before": "off",
+        "after": "on",
+        "confirmed": true,
+        "demo": true,
+        "note": "Виртуальное устройство демонстрационного стенда; физической лампы нет."
+      }
+    },
+    {
+      "ok": true,
+      "result": {
+        "entity_id": "light.bed_light",
+        "before": "on",
+        "after": "off",
+        "confirmed": true,
+        "demo": true,
+        "note": "Виртуальное устройство демонстрационного стенда; физической лампы нет."
+      }
+    },
+    {
+      "ok": true,
+      "result": {
+        "demo": true,
+        "devices": [
+          {
+            "entity_id": "light.bed_light",
+            "name": "Bed Light",
+            "state": "off"
+          },
+          {
+            "entity_id": "light.ceiling_lights",
+            "name": "Ceiling Lights",
+            "state": "on"
+          },
+          {
+            "entity_id": "light.kitchen_lights",
+            "name": "Kitchen Lights",
+            "state": "on"
+          },
+          {
+            "entity_id": "light.office_rgbw_lights",
+            "name": "Office RGBW Lights",
+            "state": "on"
+          },
+          {
+            "entity_id": "light.living_room_rgbww_lights",
+            "name": "Living Room RGBWW Lights",
+            "state": "on"
+          },
+          {
+            "entity_id": "light.entrance_color_white_lights",
+            "name": "Entrance Color + White Lights",
+            "state": "on"
+          },
+          {
+            "entity_id": "switch.decorative_lights",
+            "name": "Decorative Lights",
+            "state": "on"
+          },
+          {
+            "entity_id": "switch.ac",
+            "name": "AC",
+            "state": "off"
+          }
+        ]
+      }
+    }
+  ]
+}

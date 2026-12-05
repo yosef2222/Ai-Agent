@@ -1,0 +1,12 @@
+{
+  "external_calendar": {
+    "status": "PASS",
+    "events": 128,
+    "source": "https://f1.vidmar.net/calendar.ics"
+  },
+  "github": {
+    "status": "PASS",
+    "repository": "python/cpython",
+    "url": "https://github.com/python/cpython"
+  }
+}

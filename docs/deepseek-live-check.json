@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "provider": "DeepSeek",
+  "upstream_model": "deepseek-flash",
+  "via_gateway": true,
+  "demo": false,
+  "elapsed_seconds": 6.26,
+  "tool_calls": [
+    "instructions",
+    "read_file",
+    "write_file",
+    "read_file",
+    "mcp_demo_echo"
+  ],
+  "recovered_missing_file_reads": 1,
+  "cost_upper_estimate_usd": 0.004616,
+  "input_tokens": 13368,
+  "output_tokens": 505,
+  "evidence": "Native assistant/tool messages, verified file content, MCP echo result, nonzero usage returned by the real HTTP gateway. Model self-descriptions are not used as transport evidence."
+}

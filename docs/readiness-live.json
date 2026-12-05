@@ -1,0 +1,48 @@
+{
+  "checked_at": "2026-12-04T16:52:48.193029+00:00",
+  "live": true,
+  "required_connections_verified": true,
+  "scope": "Проверяет подключения. Полные проверки ядра, MCP и sandbox выполняются отдельными тестами.",
+  "checks": [
+    {
+      "name": "llm_gateway",
+      "status": "verified",
+      "error_type": ""
+    },
+    {
+      "name": "web_search",
+      "status": "verified",
+      "error_type": ""
+    },
+    {
+      "name": "personal_calendar",
+      "status": "verified",
+      "error_type": ""
+    },
+    {
+      "name": "external_calendar",
+      "status": "verified",
+      "error_type": ""
+    },
+    {
+      "name": "github",
+      "status": "verified",
+      "error_type": ""
+    },
+    {
+      "name": "mcp",
+      "status": "configured",
+      "error_type": ""
+    },
+    {
+      "name": "otlp",
+      "status": "configured",
+      "error_type": ""
+    },
+    {
+      "name": "telegram_optional",
+      "status": "missing",
+      "error_type": ""
+    }
+  ]
+}

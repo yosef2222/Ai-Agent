@@ -1,29 +1,167 @@
-# Personal AI assistant
+# Персональный ИИ-ассистент · лабораторная №1
 
-The assistant accepts tasks from one Telegram account, calls Llama 3.1 8B through Ollama, and processes an open-source backlog every two hours when idle. The Python application, outbound gateway, and snippet runner run in Docker.
+Самописное ядро агента и harness на Python 3.11+. Нет LangChain, LangGraph, готового агентского движка или SDK для tool calling. Ядро использует стандартную библиотеку; Windows дополнительно требует базу часовых поясов `tzdata`. LiteLLM и Jaeger запускаются отдельно в Docker.
 
-## Run locally
+Возможности: нативный tool calling, файлы и инструкции, MCP stdio, изолированный shell (Linux и PowerShell 7), общая очередь веб/CLI/Telegram, память, compaction, поиск, напоминания, ICS/CalDAV, GitHub, трассировка и расходы.
 
-1. Start Ollama on the host and install the model with `ollama pull llama3.1`. Check that `http://localhost:11434/api/tags` responds. The Docker gateway must be able to reach the host Ollama service on port `11434` through `host.docker.internal`. [Ollama installation](https://ollama.com/download)
-2. In PowerShell, run `cd assistant` and `Copy-Item .env.example .env`. Fill in `TELEGRAM_TOKEN` and your numeric private `TELEGRAM_CHAT_ID`. Open the bot's private chat and send `/start`. The bot uses polling, so use a bot with no webhook configured.
-3. Run `docker compose up --build -d` and `docker compose logs -f assistant`. Send the bot a task, such as `Create /workspace/hello.txt containing Hello`. If a task needs to overwrite an existing file, the bot sends a one-time `/approve` command that expires after 15 minutes.
+## Полное окружение с DeepSeek
 
-Each Ollama planning attempt is capped at 30 seconds, with up to three retries for transient failures. The gateway shares a separate model preload across retries so a cold start can finish without submitting the owner's prompt again during loading. `OLLAMA_TIMEOUT_SECONDS` in `assistant/.env` can lower the per-attempt limit. Run `docker compose up -d` from `assistant` to apply changes.
+Подключение модели описано в [API_SETUP.md](docs/API_SETUP.md), бесплатного поиска и личного календаря — в [LOCAL_SERVICES.md](docs/LOCAL_SERVICES.md). Настроенная версия работает через настоящий DeepSeek Flash. Локальные сервисы: LiteLLM, Jaeger, SearXNG и Radicale.
 
-Telegram tasks accept up to 500 characters of instructions. Ask for large output by describing what to generate. A request such as `Write 10,000 A characters to /workspace/sample.txt and read it back` uses the file tools directly. The assistant can also save generated Python output to a workspace file. Reading a long file back gives the model a short preview and a character count.
+## Быстрый запуск без ключей
 
-Plain commands such as `read big.txt` and `read "notes with spaces.txt"` read directly from the workspace. The bot attaches the original file when its contents are too long for one Telegram message or need to preserve surrounding whitespace.
+Из папки проекта:
 
-For definitions, web search looks up the term in Wiktionary. For general searches, it tries DuckDuckGo first and uses Mwmbl if DuckDuckGo fails or has no usable results. Set `WEB_SEARCH_FALLBACK=0` in `.env` for DuckDuckGo-only searches. The previous `BING_SEARCH_FALLBACK=0` setting still disables alternate sources unless `WEB_SEARCH_FALLBACK` is set.
+```bash
+python3 -m assistant --demo serve
+```
 
-Docker Desktop uses Linux containers. On native Linux, the bind-mounted `assistant/workspace` must be writable by UID `10001`. The internal networks use Docker's isolated bridge gateway mode. [Docker bridge gateway modes](https://docs.docker.com/engine/network/port-publishing/#gateway-modes)
+Windows: вместо `python3` используйте `py -3.11` или `python`, если установлен Python 3.11+. Перед запуском выполните `py -3.11 -m pip install tzdata` (либо установите проект через `py -3.11 -m pip install -e .`). На macOS/Linux обычно используется системная база часовых поясов.
 
-## Enable GitHub and backlog work
+Откройте [веб-чат](http://127.0.0.1:8765). В другом терминале:
 
-1. In `.env`, set `GITHUB_REPO` to `owner/name` for a repository or fork you control. Set `GITHUB_TOKEN` to a token with Contents write access to that repository.
-2. Clone that repository over HTTPS into `assistant/workspace/project` and check out `main`. Use the same GitHub repository for `origin` and `GITHUB_REPO`.
-3. Copy `autonomous/backlog.md` to `workspace/project/backlog.md`. Add tasks as `- [ ] Task description`. The first check runs two hours after startup. Scheduled work starts with a clean checkout, apart from edits to the backlog. A task that needs to overwrite a file pauses for owner approval and stays unchecked.
+```bash
+python3 -m assistant chat "покажи структуру каталога"
+python3 -m assistant chat 'Запомни: я изучаю Python'
+python3 -m assistant chat 'Вспомни Python'
+```
 
-The assistant marks a successful entry `[x]`, writes a daily Markdown report under `workspace/reports`, and publishes a copy under `reports/` in the project checkout. It commits the task's changed files, the backlog, and the report together and pushes to `origin main`. A failed push is retried before any new task. Failed task attempts are recorded in the local daily report. Report dates default to `Asia/Tomsk` through the supplied `.env.example`.
+CLI работает через запущенный backend, поэтому история, память и очередь совпадают с веб-чатом. Без аргумента `chat` открывает интерактивный режим; `/exit` завершает CLI. Backend останавливается `Ctrl+C`.
 
-The assistant has one writable host mount at `/workspace`. The gateway permits GitHub, Telegram, DuckDuckGo, Mwmbl, Wiktionary, and the local Ollama chat endpoint. Python snippets run in a separate read-only container with temporary space under its own `/workspace`. The runner receives no host workspace or service credentials. Stop the stack with `docker compose down`.
+**Деморежим не вызывает LLM.** Он выдаёт настоящие сообщения `tool_calls` из детерминированного fixture и исполняет инструменты. Фраза «запомни» вызывает память, «вспомни» — поиск, остальные фразы — дерево каталога. Для точного выбора любого инструмента используйте `/tool ИМЯ JSON`:
+
+```text
+/tool write_file {"path":"notes.txt","content":"Мой план"}
+/tool read_file {"path":"notes.txt"}
+/tool edit_file {"path":"notes.txt","old":"Мой","new":"Новый"}
+/tool skills_list {}
+/tool read_file {"path":".skills/planning/SKILL.md"}
+/tool calendar_add {"title":"Защита","start":"2027-01-15T10:00:00+07:00","end":"2027-01-15T11:00:00+07:00"}
+/tool calendar_list {}
+```
+
+Для напоминания задайте **будущую** дату ISO 8601. Дата без зоны считается в `Asia/Tomsk`:
+
+```text
+/tool reminder_add {"text":"Подготовиться к защите","when":"2027-01-14T19:00:00+07:00"}
+/tool reminders_list {}
+```
+
+После подключения реальной модели специальные команды не нужны: формулируйте задачи обычным языком.
+
+## Запуск с LLM и песочницей
+
+Для выбранного DeepSeek API используйте [отдельную инструкцию](docs/API_SETUP.md). Команда `python3 -m assistant configure-api --provider deepseek` запрашивает ключ скрыто и сохраняет готовый профиль. `doctor` показывает настройки без раскрытия ключей; `doctor --live` проверяет реальные подключения и может расходовать API-баланс.
+
+1. Скопируйте `.env.example` в `.env` (на Windows PowerShell: `Copy-Item .env.example .env`). Заполните `UPSTREAM_API_KEY`, модель и её тарифы. Замените `LLM_GATEWAY_KEY` на свой локальный ключ шлюза. `.env` исключён из Git.
+2. Запустите Docker Desktop и выполните:
+
+```bash
+docker compose up -d gateway jaeger
+docker build -f Dockerfile.sandbox -t personal-agent-sandbox:local .
+python3 -m assistant check
+python3 -m assistant serve
+```
+
+Точка всех модельных запросов — LiteLLM на `http://127.0.0.1:4000/v1`. Alias `assistant` маршрутизируется в `UPSTREAM_MODEL`. Для другого совместимого провайдера измените `UPSTREAM_MODEL`, `UPSTREAM_API_BASE`, ключ и тарифы. Ядро и compaction не обращаются к провайдеру в обход `Gateway`. Если у вас уже есть LLM-шлюз, укажите его URL/ключ/alias и не запускайте service `gateway`.
+
+Из-за консервативной оценки контекста размер можно увеличить через `LLM_CONTEXT_TOKENS`, соблюдая лимит выбранной модели. Бюджет `LLM_BUDGET_USD` общий на сохранённое состояние и действует после перезапуска. Увеличение бюджета задаётся в `.env`; реальные расходы старых вызовов остаются в БД.
+
+Файловая блокировка разрешает **один backend на одну папку state**, включая запуск на разных портах. Открытие SQLite для диагностики не меняет статусы выполняющихся задач. Проверенные образы LiteLLM, SearXNG и Jaeger зафиксированы по digest для воспроизводимой сдачи.
+
+### Linux, Windows и macOS
+
+Docker использует Linux containers. На любой хостовой ОС команды агента исполняются внутри одинаковой песочницы. Внутри доступны Linux `sh` и PowerShell 7 `pwsh`, а не Windows PowerShell 5.1. Нативные системные API хостовой Windows не предоставляются.
+
+```text
+/tool shell {"command":"printf 'sandbox ok\\n'; python3 --version","shell":"sh"}
+/tool shell {"command":"$PSVersionTable.PSVersion.ToString()","shell":"pwsh"}
+```
+
+Не передавайте ключи в `workspace/`: это единственная папка, монтируемая в контейнер с правом записи. Сеть выключена, корневая ФС read-only, ограничены ресурсы. Если Docker/образ недоступны, запуск команды завершается ошибкой; выполнения на хосте нет.
+
+## Настройка интеграций
+
+| Сервис | Переменные | Инструменты |
+|---|---|---|
+| Поиск | `SEARXNG_URL` для бесплатного локального поиска либо `BRAVE_SEARCH_API_KEY` | `web_search`, `products_search` |
+| GitHub | `GITHUB_TOKEN` для private repo; public repo может читаться без токена | `github` с `repository=owner/repo`, `kind=issues/pulls/commits/repo` |
+| Внешнее расписание | `EXTERNAL_CALENDAR_URL` — HTTP(S) ICS | `calendar_external` (только чтение) |
+| Личный календарь | `CALDAV_CALENDAR_URL`, `CALDAV_USERNAME`, `CALDAV_PASSWORD` (app password при необходимости) | `calendar_remote_read`, `calendar_remote_push` |
+| Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_OWNER_ID` | Личные сообщения боту; long polling; общая сессия `default` |
+| Home Assistant | `HOME_ASSISTANT_URL`, `HOME_ASSISTANT_TOKEN` | `home_control` для `light`/`switch`, только `turn_on`/`turn_off` |
+
+После изменения `.env` перезапустите backend. Идентификаторы владельца и ключи в исходники не вставляются. Telegram принимает только личные сообщения настроенного владельца, игнорируя остальных пользователей и группы.
+
+Для привязки нового бота выполните `python3 -m assistant configure-telegram` в папке проекта. Введите токен BotFather скрыто в локальном терминале, откройте напечатанную ссылку и нажмите Start в Telegram. Одноразовый код подтверждает владельца; ID определяется автоматически. Настройки сохраняются в `.env` с правами 0600. Перезапустите backend и отправьте боту задачу. `/start` и `/help` показывают справку без обращения к LLM. Существующий webhook команда не отключает.
+
+После создания события в Telegram бот показывает карточку с кнопками «Подтвердить» и «Отмена». Только нажатие «Подтвердить» отправляет сохранённое событие в CalDAV. Подтверждение привязано к владельцу, сообщению и снимку события; состояние сохраняется в SQLite после перезапуска. При ошибке календаря кнопку можно нажать повторно; повторное подтверждение успешной операции не создаёт дубликат. Текстовая команда синхронизации также показывает кнопку.
+
+Личный календарь работает и локально: `calendar_add`/`calendar_list`, экспорт [calendar.ics](http://127.0.0.1:8765/calendar.ics). Импортируйте ICS в ваш календарь либо подпишитесь на URL, пока backend запущен. При наличии `AGENT_API_TOKEN` используйте экспорт с Bearer-заголовком; обычная подписка календарного клиента без заголовков в таком режиме не работает. Для работы с существующим календарём задайте URL **коллекции** CalDAV (не страницу веб-интерфейса). `calendar_remote_push` отправляет конкретное локальное событие по ID, не редактирует остальные события.
+
+Внешний ICS-reader сохраняет `TZID`, `RRULE`, `EXDATE`, но не разворачивает повторения в отдельные даты. Поиск товаров проверяет структурированные цены и наличие в карточках; недоступные сайты возвращаются в errors. Сравнение учитывает валюту, GTIN/ISBN и состояние товара. Регион, доставка и персональные скидки не учитываются. Home Assistant поддерживает реальные устройства и явно обозначенный виртуальный стенд (см. docs/BONUS.md).
+
+Напоминания переживают перезапуск. Backend должен быть запущен для доставки в срок. При простое просроченные напоминания попадут во входящие после следующего запуска. Однократные напоминания деактивируются; периодические продолжают работать. Уведомления Telegram повторяются при ошибке доставки (при сбое между отправкой и записью статуса возможен дубль).
+
+## MCP без SDK
+
+Есть собственный stdio-клиент MCP 2025-06-18 с initialize, capability negotiation, tools/list, tools/call, обработкой серверных ping и таймаутов.
+
+Для тестового сервера (Unix):
+
+```bash
+mkdir -p state
+cp examples/mcp.json state/mcp.json
+cp examples/mcp_server.py workspace/mcp_server.py
+```
+
+В PowerShell используйте `New-Item -ItemType Directory -Force state` и `Copy-Item`. Соберите sandbox-образ и перезапустите backend. В демо-чате:
+
+```text
+/tool mcp_demo_echo {"text":"MCP подключён"}
+```
+
+В `state/mcp.json` задаётся отображение `имя_сервера → {"command": ["исполняемый_файл", "аргументы"]}`. Команда исполняется **в контейнере**, пути начинаются с `/workspace`. Для стороннего сервера установите его зависимости в собственный sandbox-образ и задайте `SANDBOX_IMAGE`. Сетевые MCP-серверы HTTP/SSE здесь не поддержаны; stdio-сервер с сетью также не заработает при `network=none`. Конфигурация MCP принадлежит владельцу и не доступна модели через файловые инструменты.
+
+## Правила и память
+
+- `workspace/AGENTS.md` — корневые правила. Вложенные `AGENTS.md` читаются от корня до целевого каталога, более глубокие имеют приоритет.
+- `workspace/.skills/<name>/SKILL.md` — навыки с YAML-полями `name`, `description` и текстом инструкций. Каталог раскрывается в системном контексте; тело выбранного навыка читается по необходимости.
+- История, задачи, напоминания, события, usage и векторные воспоминания находятся в `state/agent.sqlite3`.
+- Долговременный поиск сочетает cosine similarity по feature-hashing embedding и пересечение слов. Compaction сохраняет сводку в историю и архив в долговременную память.
+- Путь `../...`, абсолютный путь наружу и symlink за пределы workspace отклоняются. Не используйте папку всего проекта как `AGENT_WORKSPACE`.
+
+## Проверки и наблюдаемость
+
+```bash
+python3 -m unittest discover -s tests -v
+python3 -m compileall -q assistant examples
+```
+
+Проверка настоящего Docker (после сборки образа): `python3 -m examples.check_sandbox`. Она проверяет Linux, PowerShell, запреты сети и записи в корень, остановку по таймауту и MCP внутри контейнера. Сборка автоматически выбирает официальный образ для amd64 или arm64, включая Apple Silicon.
+
+Тесты не требуют ключей или сетевого доступа в интернет. Один из тестов создаёт локальный HTTP-сервер; локальные порты должны быть разрешены. MCP в unit-тесте запускает доверенный fixture напрямую; production-клиент всегда использует Docker.
+
+Веб-раздел «Расходы» показывает суммарные токены/бюджет. `state/traces.jsonl` содержит структурированные span- и usage-события без полного текста промптов и ключей. При заданном OTLP endpoint spans поступают в [Jaeger](http://127.0.0.1:16686): выберите service `personal-agent`. Для каждого хода общий trace ID связывает LLM- и tool-вызовы.
+
+Backend по умолчанию слушает loopback. `AGENT_API_TOKEN` защищает API через Bearer; в вебе введите его в поле доступа. Для внешнего bind токен обязателен. Публичный доступ требует HTTPS reverse proxy; этот проект рассчитан на одного владельца.
+
+## Материалы для сдачи
+
+- [Отчёт, архитектура и таблица соответствия критериям](docs/REPORT.md).
+- [Сценарий защиты](docs/DEFENSE.md).
+- [Скриншот интерфейса](docs/demo.png).
+- [Результаты проверки](docs/VERIFICATION.md).
+- Исходники `assistant/`, тесты `tests/`, примеры `examples/`, конфигурации Docker и `.env.example`.
+
+Внешние протоколы реализованы по официальным источникам: [MCP](https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle), [tool calling](https://developers.openai.com/api/docs/guides/function-calling), [CalDAV](https://www.rfc-editor.org/rfc/rfc4791), [OTLP](https://opentelemetry.io/docs/specs/otlp/). Подробности и ограничения — в отчёте.
+
+## Экономия токенов
+
+Старые большие результаты инструментов отправляются модели сокращённо; исходные данные остаются в SQLite и доступны через history_tool_result. Активный ход и ошибки не сокращаются этим механизмом. Предложения товаров передаются таблицей без потери значений. Инструкции и схема инструментов уплотнены. Реальное измерение: −18,21% входных токенов на четырёх синтетических сценариях, все проверки ответов прошли. Расход зависит от задачи; восстановление старых деталей требует дополнительного вызова. См. docs/TOKEN_ECONOMY.md.
+
+## Отдельные чаты и свои модели
+
+В боковой панели нажмите «＋» для нового чата. История, долговременная память и архивы каждого чата отдельные; файлы workspace, календарь и устройства общие. Название и модель выбираются в настройках диалога. Общий чат сохраняет старую переписку и связь с Telegram/CLI; другой чат доступен CLI через `python3 -m assistant chat --session ID`.
+
+«Добавить и настроить модели» открывает существующие профили и форму своего API. Укажите название, модель с префиксом LiteLLM, адрес API, ключ, тарифы и лимиты; затем нажмите «Проверить». Для сохранения моделей шлюзу нужен PostgreSQL (сервис model-db в compose). `python3 -m assistant prepare-local` создаёт MODEL_DB_PASSWORD и LITELLM_SALT_KEY; затем `docker compose up -d gateway` автоматически запускает model-db. Не меняйте salt без миграции: он нужен для чтения сохранённых ключей. Подробнее: docs/CHATS_MODELS.md.

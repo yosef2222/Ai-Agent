@@ -1,0 +1,20 @@
+{
+  "unit_tests": 52,
+  "unit_tests_status": "PASS",
+  "real_llm": "DeepSeek Flash",
+  "model_spend_upper_usd": 0.0774459,
+  "local_budget_usd": 2.0,
+  "archive_files": 94,
+  "secrets_excluded": true,
+  "calendar_agent_live": "PASS",
+  "telegram_live": "INCOMING_AND_OUTBOUND_PASS",
+  "products_live": "PASS_ABEBOOKS_BOOKLOOKER",
+  "home_assistant_demo_live": "PASS_VIRTUAL_DEVICES",
+  "physical_smart_home_verified": false,
+  "clean_archive_check": "PASS_FRESH_VENV_52_TESTS_AND_DEMO_CLI",
+  "token_economy": "PASS_REAL_AB_FOUR_SCENARIOS",
+  "token_input_reduction_percent": 18.21,
+  "token_total_reduction_percent": 17.87,
+  "multi_chat": "PASS_ISOLATED_HISTORY_MEMORY_ARCHIVES",
+  "model_management": "PASS_CUSTOM_API_AND_GATEWAY_RESTART"
+}
