@@ -24,6 +24,14 @@ test_invalid_profiles_are_rejected_before_registration (test_chats_models.ChatMo
 test_profile_in_use_cannot_be_deleted (test_chats_models.ChatModelTests.test_profile_in_use_cannot_be_deleted) ... ok
 test_queued_task_keeps_model_and_agent_restores_default (test_chats_models.ChatModelTests.test_queued_task_keeps_model_and_agent_restores_default) ... ok
 test_upstream_key_only_goes_to_gateway (test_chats_models.ChatModelTests.test_upstream_key_only_goes_to_gateway) ... ok
+test_changing_chat_applies_to_following_jobs (test_cli_commands.CLICommandsTests.test_changing_chat_applies_to_following_jobs) ... ok
+test_compaction_and_live_doctor_are_queued_explicitly (test_cli_commands.CLICommandsTests.test_compaction_and_live_doctor_are_queued_explicitly) ... ok
+test_explicit_tool_protocol_and_forced_compaction_preserve_archive (test_cli_commands.CLICommandsTests.test_explicit_tool_protocol_and_forced_compaction_preserve_archive) ... ok
+test_metadata_commands_do_not_enqueue_or_use_model (test_cli_commands.CLICommandsTests.test_metadata_commands_do_not_enqueue_or_use_model) ... ok
+test_model_wizard_does_not_echo_key_or_put_it_in_chat (test_cli_commands.CLICommandsTests.test_model_wizard_does_not_echo_key_or_put_it_in_chat) ... ok
+test_shell_text_is_forwarded_unchanged_and_json_is_validated (test_cli_commands.CLICommandsTests.test_shell_text_is_forwarded_unchanged_and_json_is_validated) ... ok
+test_skill_read_and_mcp_call_are_explicit_tools (test_cli_commands.CLICommandsTests.test_skill_read_and_mcp_call_are_explicit_tools) ... ok
+test_unknown_command_never_becomes_llm_prompt (test_cli_commands.CLICommandsTests.test_unknown_command_never_becomes_llm_prompt) ... ok
 test_empty_search_is_not_a_success (test_free_services.FreeServiceTests.test_empty_search_is_not_a_success) ... ok
 test_external_calendar_rejects_html_error_page (test_free_services.FreeServiceTests.test_external_calendar_rejects_html_error_page) ... ok
 test_search_drops_malformed_urls (test_free_services.FreeServiceTests.test_search_drops_malformed_urls) ... ok
@@ -52,6 +60,6 @@ test_offer_table_preserves_all_cells (test_token_economy.TokenEconomyTests.test_
 test_old_output_shortens_without_mutation_or_protocol_damage (test_token_economy.TokenEconomyTests.test_old_output_shortens_without_mutation_or_protocol_damage) ... ok
 
 ----------------------------------------------------------------------
-Ran 52 tests in 2.289s
+Ran 60 tests in 2.952s
 
 OK

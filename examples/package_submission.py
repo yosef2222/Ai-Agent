@@ -1,17 +1,24 @@
 """Build a submission archive from an explicit allowlist; never include .env/state."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
+from assistant.security import secret_path
+
+
+def submission_files(base):
+    names = ['README.md', 'pyproject.toml', '.env.example', '.gitignore', '.dockerignore',
+        'Dockerfile.sandbox', 'compose.yaml', 'litellm.yaml', 'litellm.deepseek.yaml']
+    def ordinary(path):
+        return path.is_file() and not path.is_symlink() and path.stat().st_nlink==1
+    files = [base/name for name in names if ordinary(base/name)]
+    for folder in ('assistant','tests','examples','workspace','docs','infra'):
+        for path in (base/folder).rglob('*'):
+            if ordinary(path) and not secret_path(path.relative_to(base)):files.append(path)
+    return files
 
 
 def main():
-    base = Path(__file__).resolve().parents[1]
-    names = ['README.md', 'pyproject.toml', '.env.example', '.gitignore', '.dockerignore',
-        'Dockerfile.sandbox', 'compose.yaml', 'litellm.yaml', 'litellm.deepseek.yaml']
-    files = [base/name for name in names if (base/name).is_file()]
-    for folder in ('assistant', 'tests', 'examples', 'workspace', 'docs', 'infra'):
-        for path in (base/folder).rglob('*'):
-            if path.is_file() and not path.is_symlink() and '__pycache__' not in path.parts and path.name != '.env':
-                files.append(path)
+    base=Path(__file__).resolve().parents[1]
+    files=submission_files(base)
     target = base/'personal-agent-lab.zip'
     with ZipFile(target, 'w', ZIP_DEFLATED) as archive:
         for path in sorted(files):

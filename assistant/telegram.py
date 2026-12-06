@@ -1,4 +1,5 @@
 """Telegram transport and local owner pairing, without a Telegram SDK."""
+from .http_security import safe_open, read_json
 import getpass
 import json
 import re
@@ -15,8 +16,8 @@ def request(token, method, data=None, timeout=15):
     req = urllib.request.Request('https://api.telegram.org/bot' + token + '/' + method,
         json.dumps(data or {}).encode(), {'Content-Type': 'application/json'})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as response:
-            result = json.load(response)
+        with safe_open(req, timeout=timeout) as response:
+            result = read_json(response)
     except urllib.error.HTTPError as error:
         # Telegram embeds the bot credential in the URL: never expose the URL/exception.
         raise RuntimeError('Telegram API: HTTP ' + str(error.code) + '. Проверьте токен и отсутствие другого polling-клиента.') from None

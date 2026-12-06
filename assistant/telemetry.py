@@ -1,3 +1,4 @@
+from .http_security import safe_open, read_json
 import contextvars
 import json
 import threading
@@ -16,8 +17,11 @@ class Telemetry:
         self.lock = threading.Lock()
 
     def log(self, event, **fields):
-        with self.lock, self.path.open("a", encoding="utf-8") as f:
-            f.write(json.dumps({"time": time.time(), "event": event, **fields}, ensure_ascii=False) + "\n")
+        with self.lock:
+            if self.path.exists() and self.path.stat().st_size>=2_000_000:
+                self.path.replace(self.path.with_suffix('.jsonl.1'))
+            with self.path.open('a',encoding='utf-8') as f:
+                f.write(json.dumps({"time": time.time(), "event": event, **fields}, ensure_ascii=False) + "\n")
 
     @contextmanager
     def span(self, name, **attributes):
@@ -47,7 +51,7 @@ class Telemetry:
                     }]}]}]}
                 try:
                     req = urllib.request.Request(self.endpoint, json.dumps(data).encode(), {"Content-Type": "application/json"})
-                    with urllib.request.urlopen(req, timeout=2) as response:
+                    with safe_open(req, timeout=2) as response:
                         response.read(1024)
                 except Exception as exc:
                     self.log("otlp_export_failed", error=type(exc).__name__)

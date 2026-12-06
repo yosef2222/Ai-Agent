@@ -14,30 +14,14 @@ from html.parser import HTMLParser
 
 
 def public_url(url):
-    p = urllib.parse.urlsplit(url)
-    if p.scheme != 'https' or not p.hostname or p.username or p.password or p.port not in {None, 443}:
-        raise ValueError('Карточки товаров требуют публичный HTTPS URL')
-    addresses = socket.getaddrinfo(p.hostname, 443, type=socket.SOCK_STREAM)
-    if not addresses or any(not ipaddress.ip_address(a[4][0]).is_global for a in addresses):
-        raise ValueError('Локальные и служебные адреса не разрешены для карточек товаров')
+    from .http_security import public_addresses
+    public_addresses(url)
     return url
 
 
-class PublicRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        public_url(newurl)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-
 def read_page(url):
-    public_url(url)
-    request = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (compatible; PersonalAgentLab/1.0)',
-                                                 'Accept': 'text/html,application/xhtml+xml'})
-    with urllib.request.build_opener(PublicRedirect()).open(request, timeout=12) as response:
-        body = response.read(2_000_001)
-        if len(body) > 2_000_000:
-            raise ValueError('Карточка превышает 2 MB')
-        return body.decode(response.headers.get_content_charset() or 'utf-8', errors='replace'), response.url
+    from .http_security import read_public_page
+    return read_public_page(url)
 
 
 class StructuredHTML(HTMLParser):

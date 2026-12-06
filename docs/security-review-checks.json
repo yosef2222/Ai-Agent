@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-06",
+  "scope": "Local source review and controlled dummy-data checks. No real LLM attack, production secret, external calendar/device write or Docker isolation test.",
+  "existing_suite": {
+    "command": "python3 -m unittest discover -s tests -q",
+    "tests": 60,
+    "result": "OK",
+    "note": "Initial restricted run had three socket.bind permission errors; rerun with loopback permission passed all 60."
+  },
+  "checks": {
+    "rules_writable_and_promoted_to_system": {
+      "observed": true,
+      "method": "Temporary workspace; synthetic gateway response; captured actual outbound system message."
+    },
+    "caldav_approval_by_channel": {
+      "observed": {
+        "web": {
+          "external_adapter_called": true,
+          "confirmation_required": false
+        },
+        "cli": {
+          "external_adapter_called": true,
+          "confirmation_required": false
+        },
+        "telegram:42": {
+          "external_adapter_called": false,
+          "confirmation_required": true
+        }
+      },
+      "method": "External upload adapter mocked; no calendar contacted."
+    },
+    "other_chat_reminder_cancelled_with_known_id": {
+      "observed": true,
+      "method": "Two dummy chats owned by the same configured owner; ID supplied directly."
+    },
+    "dummy_workspace_env_readable": {
+      "observed": true,
+      "method": "Only a dummy file inside temporary workspace; project .env not read."
+    },
+    "preexisting_hardlink_changes_outside_file": {
+      "observed": true,
+      "method": "Manually precreated hardlink to dummy sibling file on same filesystem; no hardlink creation via agent demonstrated."
+    },
+    "dns_check_does_not_pin_connection": {
+      "observed": true,
+      "method": "Mocked DNS validation plus source review of read_page; no end-to-end DNS rebinding exploit performed."
+    },
+    "schema_maxItems_ignored": {
+      "observed": true,
+      "method": "Direct call to production validate with maxItems=1 and two values."
+    },
+    "cross_host_redirect_keeps_sensitive_headers": {
+      "observed": {
+        "authorization": true,
+        "search_api_key": true
+      },
+      "method": "Production Python urllib redirect handler with dummy headers; no HTTP request made."
+    }
+  },
+  "phase": "before_hardening",
+  "note": "Historical baseline from the initial review, not the current security status. See SECURITY_REVIEW.md."
+}

@@ -1,4 +1,5 @@
 """UI model profiles; credentials belong to the LiteLLM gateway, never chat history."""
+from .http_security import safe_open, read_json
 import json
 import math
 import os
@@ -41,8 +42,8 @@ class Models:
         request=urllib.request.Request(base+path,json.dumps(data).encode() if data is not None else None,
             {'Content-Type':'application/json','Authorization':'Bearer '+self.config.gateway_key})
         try:
-            with urllib.request.urlopen(request,timeout=30) as response:
-                return json.load(response)
+            with safe_open(request,timeout=30) as response:
+                return read_json(response)
         except Exception:
             # Proxy exceptions can echo credential-bearing request bodies. Never forward them.
             raise RuntimeError('Шлюз не принял настройку. Для своего API нужны PostgreSQL и STORE_MODEL_IN_DB; проверьте доступность шлюза и параметры.') from None

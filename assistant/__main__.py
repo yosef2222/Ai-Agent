@@ -1,3 +1,4 @@
+from .http_security import safe_open, read_json
 import argparse
 import json
 import os
@@ -67,38 +68,34 @@ def main():
             req = urllib.request.Request(args.url.rstrip('/') + path,
                 json.dumps(data).encode() if data is not None else None,
                 {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + config.api_token})
-            with urllib.request.urlopen(req, timeout=15) as result:
-                return json.load(result)
-        def send(prompt):
-            ident = request('/api/tasks', {'prompt': prompt,'session':args.session})['id']
-            ui.task(ident)
-            while True:
-                ui.waiting()
-                result = request('/api/tasks/' + ident)
-                if result['status'] in {'done', 'failed'}:
-                    ui.result(result['result'], failed=result['status'] == 'failed')
-                    return
-                time.sleep(.3)
+            try:
+                with safe_open(req, timeout=120) as result:
+                    return read_json(result)
+            except urllib.error.HTTPError as exc:
+                try:
+                    detail=json.loads(exc.read(8000)).get('error','')
+                except (ValueError,AttributeError):
+                    detail=''
+                raise ValueError(detail or 'Backend вернул HTTP '+str(exc.code)) from None
+        from .cli_commands import Commands, enable_completion
+        commands=Commands(request,ui,args.session)
         if args.prompt:
-            send(args.prompt)
+            try:
+                commands.handle(args.prompt)
+            except (OSError,ValueError) as exc:
+                ui.error(str(exc) if isinstance(exc,ValueError) else 'Нет связи с backend. Проверьте serve и --url.')
+                raise SystemExit(1) from None
         else:
-            ui.header(args.session, args.url)
+            enable_completion()
+            ui.header(args.session,args.url)
             try:
                 while True:
-                    prompt = input(ui.prompt())
-                    if prompt.strip() == '/exit':
-                        break
-                    if prompt.strip():
-                        try:
-                            send(prompt)
-                        except (OSError, ValueError) as exc:
-                            if isinstance(exc, urllib.error.HTTPError):
-                                ui.error(f'Backend вернул HTTP {exc.code}. Проверь доступ и токен.')
-                            elif isinstance(exc, OSError):
-                                ui.error('Нет связи с backend. Запусти python3 -m assistant serve и проверь --url.')
-                            else:
-                                ui.error('Backend вернул некорректный ответ.')
-            except (EOFError, KeyboardInterrupt):
+                    prompt=input(ui.prompt())
+                    try:
+                        if not commands.handle(prompt):break
+                    except (OSError,ValueError) as exc:
+                        ui.error(str(exc) if isinstance(exc,ValueError) else 'Нет связи с backend. Запустите python3 -m assistant serve и проверьте --url.')
+            except (EOFError,KeyboardInterrupt):
                 pass
             finally:
                 ui.goodbye()

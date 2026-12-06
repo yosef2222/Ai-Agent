@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-06",
+  "status": "PASS",
+  "unit_tests": {
+    "command": "python3 -m unittest discover -s tests -q",
+    "count": 91,
+    "status": "PASS"
+  },
+  "syntax": {
+    "python_compileall": "PASS",
+    "javascript_node_check": "PASS",
+    "git_diff_check": "PASS"
+  },
+  "docker_base": {
+    "command": "python3 -m examples.check_sandbox",
+    "linux": "PASS",
+    "powershell": "PASS",
+    "readonly_root": "PASS",
+    "network_denied": "PASS",
+    "timeout": "PASS",
+    "mcp": "PASS"
+  },
+  "docker_security": {
+    "command": "python3 -m examples.check_security_sandbox",
+    "secrets_excluded": true,
+    "rules_preserved": true,
+    "skills_preserved": true,
+    "files_persisted": true,
+    "deletions_persisted": true,
+    "shell_stdout_limited": true,
+    "workspace_tmpfs_bytes": 67108864,
+    "mcp_write_denied": true,
+    "production_mcp_dispatch": true,
+    "status": "PASS"
+  },
+  "scope": "Temporary files, dummy secrets, local HTTP fixtures and real local Docker. No paid LLM calls or changes to real calendars/devices. Production backend restart is required to load the updated code.",
+  "compatibility": "Backend: Linux/macOS, Windows via WSL2. Native Windows CLI can connect to backend.",
+  "baseline": "security-review-checks.json describes the historical pre-hardening state."
+}

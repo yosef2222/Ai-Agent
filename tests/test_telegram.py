@@ -58,7 +58,7 @@ class TelegramTests(unittest.TestCase):
     def test_http_errors_do_not_disclose_token(self):
         secret = '123:fake_secret'
         error = urllib.error.HTTPError('https://api.telegram.org/bot'+secret+'/getMe', 401, 'Unauthorized', {}, None)
-        with patch('urllib.request.urlopen', side_effect=error):
+        with patch('assistant.telegram.safe_open', side_effect=error):
             with self.assertRaises(RuntimeError) as raised:
                 telegram.request(secret, 'getMe')
         self.assertNotIn(secret, str(raised.exception))

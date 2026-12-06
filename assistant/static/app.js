@@ -147,14 +147,35 @@ function toolActivity(call, response) {
     home_control: 'Команда умного дома выполнена'};
   const success = response?.ok === true, failed = response?.ok === false;
   const node = el('details', 'tool-activity'); const summary = el('summary');
-  summary.append(icon(failed ? 'close' : success ? 'check' : 'bolt'));
-  summary.append(el('span', '', failed ? 'Ошибка инструмента · ' + name : success ? (labels[name] || name) : 'Вызов · ' + name));
+  summary.append(icon(response?.result?.confirmation_required ? 'clock' : failed ? 'close' : success ? 'check' : 'bolt'));
+  summary.append(el('span', '', response?.result?.confirmation_required ? 'Ожидает подтверждения · ' + name : failed ? 'Ошибка инструмента · ' + name : success ? (labels[name] || name) : 'Вызов · ' + name));
   try { const args = JSON.parse(call.function.arguments); if (args.path) summary.append(el('code', 'tool-target', args.path)); } catch (_) { /* Invalid arguments remain visible in details. */ }
   summary.append(icon('chevron', 'tool-chevron'));
   const data = response ? JSON.stringify(response, null, 2) : 'Инструмент выполняется…';
   node.append(summary, el('pre', '', data));
   if (failed) node.classList.add('tool-failed');
   return node;
+}
+function renderApprovals(state) {
+  updateOnce('approvals', state.approvals || [], () => {
+    const nodes = (state.approvals || []).map(action => {
+      const node = el('article', 'tool-activity');
+      node.append(el('h3', '', 'Разрешить: ' + action.tool + '?'));
+      node.append(el('pre', '', JSON.stringify({arguments: action.arguments, data: action.payload}, null, 2)));
+      node.append(el('p', '', 'До подтверждения действие не выполняется. Разрешение действует 10 минут.'));
+      for (const [label, accept] of [['Подтвердить', true], ['Отмена', false]]) {
+        const button = el('button', 'primary-button', label); button.type = 'button';
+        button.addEventListener('click', async () => {
+          button.disabled = true;
+          try { const result = await api('/api/approvals', {id: action.id, session: state.chat.id, accept}); toast(result.ok ? 'Обработано' : result.error); await refresh(); }
+          catch (error) { setError(error.message); button.disabled = false; }
+        });
+        node.append(button);
+      }
+      return node;
+    });
+    $('action-approvals').replaceChildren(...nodes);
+  });
 }
 function renderHistory(state) {
   updateOnce('history', state.history, () => {
@@ -351,7 +372,7 @@ async function refresh() {
     $('settings-model-hint').textContent = state.demo ? 'Инструменты работают. Для ответов модели подключите LLM-шлюз.' : 'Выбранная модель применяется к новым сообщениям этого чата.';
     $('footer-status').textContent = state.demo ? 'Демонстрация · локальное пространство' : 'Сервер доступен · контекст сохраняется';
     $('zone').textContent = state.timezone;
-    renderHistory(state); renderTasks(state); renderReminders(state); renderUsage(state);
+    renderApprovals(state); renderHistory(state); renderTasks(state); renderReminders(state); renderUsage(state);
   } catch (error) {
     if (error.message === 'Чат не найден' && activeChat !== 'default') { activeChat = 'default'; try { localStorage.setItem('agent-active-chat', activeChat); } catch (_) {} setTimeout(refresh, 0); }
     setError(error.message === 'Failed to fetch' ? 'Нет связи с сервером. Проверьте, запущен ли ассистент. Мы попробуем подключиться снова.' : error.message);

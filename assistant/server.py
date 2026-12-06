@@ -9,6 +9,9 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from .integrations import calendar_ics, fetch
+from .tools import validate
+from .security import redact_error
+from .gateway import estimate
 
 
 class Service:
@@ -30,11 +33,24 @@ class Service:
                 self.stop.wait(.2)
                 continue
             try:
-                answer = self.agent.run(task['prompt'], task['session'], task['channel'],
-                                        model_id=self.agent.store.task_model(task['id']))
-                self.agent.store.finish(task['id'], answer)
+                command=self.agent.store.task_command(task['id'])
+                if command:
+                    if command['kind']=='tool':
+                        result=self.agent.run_tool(command['name'],command['arguments'],task['session'],task['prompt'])
+                    elif command['kind']=='compact':
+                        result={'ok':True,'result':self.agent.compact_chat(task['session'],self.agent.store.task_model(task['id']))}
+                    else:
+                        from .readiness import check
+                        config=self.agent.models.resolve(self.agent.store.task_model(task['id']))
+                        result={'ok':True,'result':check(config,live=command.get('live',False))}
+                    answer=json.dumps(result,ensure_ascii=False,indent=2)
+                    self.agent.store.finish(task['id'],answer,failed=not result.get('ok',False))
+                else:
+                    answer = self.agent.run(task['prompt'], task['session'], task['channel'],
+                                            model_id=self.agent.store.task_model(task['id']))
+                    self.agent.store.finish(task['id'], answer)
             except Exception as exc:
-                answer = str(exc)
+                answer = redact_error(exc)
                 self.agent.store.finish(task['id'], answer, failed=True)
             if task['channel'].startswith('telegram:'):
                 # Persist outgoing delivery, retry independently of execution.
@@ -57,6 +73,10 @@ class Service:
 
     def accept_telegram_update(self, update, owner):
         if 'callback_query' in update:
+            if update['callback_query'].get('data','').startswith('act:'):
+                from .approval_channels import handle_telegram
+                handle_telegram(self.agent,update['callback_query'],owner,self.telegram_call)
+                return
             from .calendar_confirmation import handle
             handle(self.agent.store, update['callback_query'], owner, self.telegram_call)
             return
@@ -103,6 +123,8 @@ class Service:
                             db.execute('UPDATE notifications SET delivered=1 WHERE id=?', (note['id'],))
                 from .calendar_confirmation import deliver
                 deliver(self.agent.store, owner, self.telegram_call)
+                from .approval_channels import deliver_telegram
+                deliver_telegram(self.agent,owner,self.telegram_call)
             except Exception as exc:
                 self.agent.telemetry.log('telegram_error', error=type(exc).__name__)
                 self.stop.wait(5)
@@ -111,9 +133,15 @@ class Service:
 def serve(agent, host='127.0.0.1', port=8765):
     if host not in {'localhost', '127.0.0.1', '::1'} and not agent.config.api_token:
         raise ValueError('Для внешнего доступа задайте AGENT_API_TOKEN')
+    from .api_auth import ensure_api_token
+    ensure_api_token(agent.config)
     service = Service(agent)
     static = Path(__file__).with_name('static')
     class Handler(BaseHTTPRequestHandler):
+        def setup(self):
+            super().setup()
+            self.connection.settimeout(15)
+
         def log_message(self, fmt, *args):
             pass
 
@@ -138,7 +166,7 @@ def serve(agent, host='127.0.0.1', port=8765):
             if origin and origin not in {'http://' + h for h in allowed}:
                 return False
             token = agent.config.api_token
-            return not token or hmac.compare_digest(self.headers.get('Authorization', ''), 'Bearer ' + token)
+            return bool(token) and hmac.compare_digest(self.headers.get('Authorization','').encode('utf-8'),('Bearer '+token).encode('utf-8'))
 
         def do_GET(self):
             path = urllib.parse.urlparse(self.path).path
@@ -161,6 +189,7 @@ def serve(agent, host='127.0.0.1', port=8765):
                 self.respond({'demo': agent.config.demo, 'model': model['gateway_model'],
                     'model_label': model['label'], 'timezone': agent.config.timezone,
                     'chat':chat,'chats':store.chats(),'models':agent.models.list(),
+                    'approvals':agent.tools.approvals.pending(session),
                     'history': store.history(session), 'tasks': store.rows('tasks',session),
                     'notifications': store.rows('notifications',session), 'reminders': store.rows('reminders',session),
                     'usage': store.rows('usage'), 'totals': store.usage_totals(), 'spend': store.spend(), 'budget': agent.config.budget})
@@ -169,6 +198,27 @@ def serve(agent, host='127.0.0.1', port=8765):
                     self.respond({'models':agent.models.available()})
                 except RuntimeError as exc:
                     self.respond({'error':str(exc)},502)
+            elif path == '/api/capabilities':
+                definitions=agent.tools.definitions()
+                servers=[]
+                for name,client in zip(agent.tools.config.mcp_servers(),agent.tools.clients):
+                    servers.append({'name':name,'running':client.process.poll() is None,
+                        'tools':[d['function']['name'] for d in definitions if d['function']['name'].startswith('mcp_'+name+'_')]})
+                self.respond({'tools':definitions,'skills':agent.tools.files.skills(),'mcp':servers})
+            elif path == '/api/context':
+                session=urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get('session',['default'])[0]
+                try:
+                    chat=agent.store.chat(session);config=agent.models.resolve(chat['model_id'])
+                    history=agent.store.history(session)
+                    with agent.store.connect() as db:
+                        memories=db.execute('SELECT COUNT(*) FROM memories WHERE session=?',(session,)).fetchone()[0]
+                        archives=db.execute('SELECT COUNT(*) FROM history_archives WHERE session=?',(session,)).fetchone()[0]
+                    self.respond({'chat':chat,'messages':len(history),'history_estimate':estimate(history),
+                        'tool_schema_estimate':estimate(agent.tools.definitions()),'context_limit':config.context_tokens,
+                        'answer_limit':config.output_tokens,'memories':memories,'archives':archives,
+                        'note':'Оценки основаны на UTF-8 размере, не на точном токенизаторе.'})
+                except ValueError as exc:
+                    self.respond({'error':str(exc)},400)
             elif path.startswith('/api/tasks/'):
                 ident = path.rsplit('/', 1)[-1]
                 with agent.store.connect() as db:
@@ -190,6 +240,32 @@ def serve(agent, host='127.0.0.1', port=8765):
                 data = json.loads(self.rfile.read(size))
                 if not isinstance(data,dict):
                     raise ValueError('Ожидался JSON-объект')
+                if self.path == '/api/approvals':
+                    if set(data)!={'id','session','accept'} or not isinstance(data['accept'],bool):
+                        raise ValueError('Укажите id, session и boolean accept')
+                    self.respond(agent.resolve_approval(data['id'],data['session'],data['accept']))
+                    return
+                if self.path == '/api/commands':
+                    session=data.get('session','default');agent.store.chat(session)
+                    kind=data.get('kind','tool')
+                    if kind not in {'tool','compact','doctor'}:
+                        raise ValueError('Неизвестный тип команды')
+                    command={'kind':kind}
+                    if kind=='tool':
+                        name,arguments=data.get('name'),data.get('arguments',{})
+                        if not isinstance(name,str) or name not in agent.tools.registry:
+                            raise ValueError('Инструмент не найден; используйте /tools')
+                        validate(arguments,agent.tools.registry[name][0]['function']['parameters'])
+                        command.update(name=name,arguments=arguments)
+                    if kind=='doctor':
+                        if not isinstance(data.get('live',False),bool):raise ValueError('live должен быть boolean')
+                        command['live']=data.get('live',False)
+                    prompt=data.get('prompt','/'+kind)
+                    if not isinstance(prompt,str) or not 1<=len(prompt)<=16000:
+                        raise ValueError('Команда: 1–16000 символов')
+                    ident=agent.store.enqueue_command(session,command,prompt)
+                    self.respond({'id':ident,'status':'queued'},202)
+                    return
                 if self.path == '/api/chats':
                     model_id=data.get('model_id','default')
                     if not agent.models.get(model_id):
@@ -223,16 +299,32 @@ def serve(agent, host='127.0.0.1', port=8765):
                 chat=agent.store.chat(session)
                 if not agent.models.get(chat['model_id']):
                     raise ValueError('Выберите доступную модель')
-                ident = agent.store.enqueue(session, prompt, 'web')
+                channel=data.get('channel','web')
+                if channel not in {'web','cli'}:raise ValueError('Канал: web или cli')
+                ident = agent.store.enqueue(session, prompt, channel)
                 self.respond({'id': ident, 'status': 'queued'}, 202)
-            except (ValueError, KeyError, TypeError) as exc:
+            except (ValueError, KeyError, TypeError, RecursionError) as exc:
                 self.respond({'error': str(exc)}, 400)
             except RuntimeError as exc:
                 self.respond({'error':str(exc)},502)
 
-    server = ThreadingHTTPServer((host, port), Handler)
+    class LimitedHTTPServer(ThreadingHTTPServer):
+        slots=threading.BoundedSemaphore(32)
+        def process_request(self,request,address):
+            if not self.slots.acquire(blocking=False):
+                self.shutdown_request(request)
+                return
+            try: super().process_request(request,address)
+            except BaseException:
+                self.slots.release();raise
+        def process_request_thread(self,request,address):
+            try: super().process_request_thread(request,address)
+            finally: self.slots.release()
+    server = LimitedHTTPServer((host, port), Handler)
     server.daemon_threads = True
     service.start()
+    if (agent.config.state/'api-token').exists():
+        print('Локальный API-ключ: '+str(agent.config.state/'api-token')+' — укажите его в настройках веб-чата.',flush=True)
     print(f'Ассистент: http://{host}:{port} | {"DEMO" if agent.config.demo else agent.config.model}', flush=True)
     try:
         server.serve_forever()

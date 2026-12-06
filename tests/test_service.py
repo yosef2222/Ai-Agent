@@ -90,6 +90,42 @@ class ServiceTests(unittest.TestCase):
                 self.assertEqual(bstate['tasks'],[])
                 self.assertEqual(len(request('/api/state')['history']),len(state['history']))
                 self.assertTrue(all('api_key' not in m for m in astate['models']))
+                # Slash commands use real HTTP + the same worker, without LLM usage.
+                before_calls=request('/api/state')['totals']['calls']
+                capabilities=request('/api/capabilities')
+                self.assertIn('list_tree',[t['function']['name'] for t in capabilities['tools']])
+                command_cli=subprocess.run([sys.executable,'-m','assistant','chat','--url',base,'--session',b['id']],
+                    input='/help skills\n/tree\n/memory save CLI_MARKER_B\n/context\n/exit\n',
+                    env=env,capture_output=True,text=True,timeout=15)
+                self.assertEqual(command_cli.returncode,0,command_cli.stderr)
+                self.assertIn('/skills',command_cli.stdout)
+                self.assertEqual(request('/api/state')['totals']['calls'],before_calls)
+                bstate=request('/api/state?session='+b['id'])
+                self.assertEqual(len(bstate['tasks']),2)
+                self.assertTrue(all(t['channel']=='cli' for t in bstate['tasks']))
+                self.assertTrue(any('CLI_MARKER_B' in str(m) for m in bstate['history']))
+                self.assertFalse(any('CLI_MARKER_B' in str(m) for m in request('/api/state?session='+a['id'])['history']))
+                # Validation fails before a job can be claimed, never falling back to the LLM.
+                with self.assertRaises(urllib.error.HTTPError):
+                    request('/api/commands',{'session':b['id'],'kind':'tool','name':'shell','arguments':{'command':'x','shell':'bash','unexpected':True}})
+                # Model proposals require an authenticated, exact owner decision.
+                proposal=request('/api/tasks',{'prompt':'запомни этот факт после подтверждения','session':b['id']})
+                for _ in range(80):
+                    if request('/api/tasks/'+proposal['id'])['status'] in {'done','failed'}:break
+                    time.sleep(.05)
+                pending=request('/api/state?session='+b['id'])['approvals']
+                self.assertEqual(len(pending),1)
+                ident=pending[0]['id']
+                with self.assertRaises(urllib.error.HTTPError):
+                    request('/api/approvals',{'id':ident,'session':a['id'],'accept':True})
+                with self.assertRaises(urllib.error.HTTPError):
+                    request('/api/approvals',{'id':ident,'session':b['id'],'accept':True},token='wrong')
+                with self.assertRaises(urllib.error.HTTPError):
+                    request('/api/approvals',{'id':ident,'session':b['id'],'accept':True,'arguments':{'text':'tampered'}})
+                self.assertTrue(request('/api/approvals',{'id':ident,'session':b['id'],'accept':True})['ok'])
+                with self.assertRaises(urllib.error.HTTPError):
+                    request('/api/approvals',{'id':ident,'session':b['id'],'accept':True})
+                self.assertEqual(request('/api/state?session='+b['id'])['approvals'],[])
             finally:
                 proc.terminate()
                 proc.wait(timeout=5)

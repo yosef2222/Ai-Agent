@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-06",
+  "status": "PASS",
+  "unit_tests": 113,
+  "reproduced_before_fix": {
+    "mcp_write_deadline": {
+      "configured_seconds": 0.1,
+      "observed_seconds": 0.701,
+      "result": "Request incorrectly succeeded"
+    },
+    "ics_cr_injection": "Extra LOCATION and VEVENT observed in local parser",
+    "typed_permission": "flag=true executed for owner JSON flag=1",
+    "anonymous_loopback_api": "HTTP 200 without Authorization when configured token missing",
+    "common_credentials": "Dummy .netrc, .npmrc and backup.env were readable",
+    "budget_write_failure": "Provider transport mock was called before failed DB accounting"
+  },
+  "fixes": [
+    "Mandatory API Bearer with owner-only auto-generated key",
+    "Nonblocking bounded MCP send/read and bounded queue",
+    "ICS newline normalization",
+    "Type-sensitive canonical JSON authorization",
+    "Credential and backup path filtering",
+    "Bounded DNS resolver and budget-lock waits",
+    "Root submission files reject links",
+    "Private workspace permissions",
+    "Durable reservation before paid model requests; crash/finalization failure retains charge"
+  ],
+  "docker_base": "PASS_REAL_CONTAINERS",
+  "docker_security": "PASS_REAL_CONTAINERS_AND_PRODUCTION_MCP",
+  "syntax": {
+    "compileall": "PASS",
+    "javascript": "PASS",
+    "diff_check": "PASS"
+  },
+  "clean_archive": {
+    "status": "PASS",
+    "tests": 113,
+    "environment": "Fresh temporary venv, extracted zip, no PYTHONPATH",
+    "cli_help": "PASS",
+    "source_snapshot_matches": true,
+    "archive_files": 117
+  },
+  "scope": "Temporary files, synthetic credentials, local HTTP, trusted subprocess fixtures and real local Docker. No paid LLM calls or changes to actual calendars/devices. No independent external deployment or container-CVE audit."
+}

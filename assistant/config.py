@@ -31,9 +31,12 @@ class Config:
                 if line.strip() and not line.lstrip().startswith("#") and "=" in line:
                     k, v = line.split("=", 1)
                     os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+        state=Path(os.getenv('AGENT_STATE','state')).resolve()
+        from .api_auth import read_api_token
+        api_token=os.getenv('AGENT_API_TOKEN','') or read_api_token(state)
         return cls(
             root=Path(os.getenv("AGENT_WORKSPACE", "workspace")).resolve(),
-            state=Path(os.getenv("AGENT_STATE", "state")).resolve(), demo=demo,
+            state=state, demo=demo,
             model=os.getenv("LLM_MODEL", "assistant"),
             gateway_url=os.getenv("LLM_GATEWAY_URL", "http://127.0.0.1:4000/v1"),
             gateway_key=os.getenv("LLM_GATEWAY_KEY", ""),
@@ -44,10 +47,21 @@ class Config:
             output_tokens=int(os.getenv("LLM_OUTPUT_TOKENS", "2048")),
             sandbox_image=os.getenv("SANDBOX_IMAGE", "personal-agent-sandbox:local"),
             timezone=os.getenv("AGENT_TIMEZONE", "Asia/Tomsk"),
-            api_token=os.getenv("AGENT_API_TOKEN", ""),
+            api_token=api_token,
             otlp=os.getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", ""),
         )
 
     def mcp_servers(self):
         path = self.state / "mcp.json"
-        return json.loads(path.read_text()) if path.exists() else {}
+        if not path.exists(): return {}
+        if path.stat().st_size>64000: raise ValueError('Конфигурация MCP превышает 64 KB')
+        result=json.loads(path.read_text())
+        if not isinstance(result,dict) or len(result)>8: raise ValueError('Максимум 8 MCP-серверов')
+        return result
+
+    def validate_paths(self):
+        root,state=self.root.resolve(),self.state.resolve()
+        if state.is_relative_to(root) or Path.cwd().resolve().is_relative_to(root):
+            raise ValueError('Workspace не должен включать state, исходники приложения или .env проекта')
+        if Path(__file__).resolve().is_relative_to(root):
+            raise ValueError('Исходники backend не могут находиться в workspace')

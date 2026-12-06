@@ -65,12 +65,15 @@ class LabTests(unittest.TestCase):
 
     def test_instructions_skills_and_exact_edit(self):
         f = self.agent.tools.files
-        f.write('AGENTS.md', 'root')
-        f.write('sub/AGENTS.md', 'nested')
+        # Trusted rules are provisioned by the owner, never by model file tools.
+        (f.root/'AGENTS.md').write_text('root')
+        (f.root/'sub').mkdir()
+        (f.root/'sub/AGENTS.md').write_text('nested')
         f.write('sub/data', 'one two')
         text = f.instructions('sub/data')
         self.assertLess(text.index('root'), text.index('nested'))
-        f.write('.skills/test/SKILL.md', '---\nname: test\ndescription: example\n---\nDo it')
+        (f.root/'.skills/test').mkdir(parents=True)
+        (f.root/'.skills/test/SKILL.md').write_text('---\nname: test\ndescription: example\n---\nDo it')
         self.assertEqual(f.skills()[0]['name'], 'test')
         with self.assertRaises(ValueError):
             f.edit('sub/data', 'missing', 'new')
@@ -128,6 +131,51 @@ class LabTests(unittest.TestCase):
         self.assertFalse(self.agent.tools.call('shell', {'command': 'ls', 'shell': 'bash'})['ok'])
         self.assertFalse(self.agent.tools.call('missing', {})['ok'])
 
+    def test_invalid_memory_save_arguments_return_persisted_tool_errors(self):
+        invalid = ['null', '[]', '"text"', '17', 'true', '{}',
+                   '{"text":null}', '{"text":[]}', '{"text":{}}', '{']
+        for raw in invalid:
+            with self.subTest(arguments=raw):
+                self.agent.store.save_history('default', [])
+                reply = {'role': 'assistant', 'tool_calls': [{
+                    'id': 'invalid_memory', 'type': 'function',
+                    'function': {'name': 'memory_save', 'arguments': raw}}]}
+                with patch.object(self.agent.gateway, 'complete', side_effect=[
+                        reply, {'role': 'assistant', 'content': 'Ошибка обработана.'}]) as gateway:
+                    answer = self.agent.run('Запомни: тестовый факт')
+                self.assertEqual(answer, 'Ошибка обработана.')
+                tool_message = gateway.call_args_list[1].args[0][-1]
+                self.assertEqual(tool_message['role'], 'tool')
+                self.assertEqual(tool_message['tool_call_id'], 'invalid_memory')
+                error = json.loads(tool_message['content'])
+                self.assertFalse(error['ok'])
+                self.assertTrue(error['error'])
+                self.assertIn(tool_message, self.agent.store.history('default'))
+                self.assertEqual(self.agent.tools.approvals.pending('default'), [])
+                with self.agent.store.connect() as db:
+                    self.assertEqual(db.execute('SELECT count(*) FROM memories').fetchone()[0], 0)
+
+    def test_memory_save_can_correct_arguments_after_tool_error(self):
+        def reply(ident, arguments):
+            return {'role': 'assistant', 'tool_calls': [{
+                'id': ident, 'type': 'function',
+                'function': {'name': 'memory_save', 'arguments': arguments}}]}
+        with patch.object(self.agent.gateway, 'complete', side_effect=[
+                reply('bad_memory', 'null'),
+                reply('fixed_memory', '{"text":"тестовый факт"}'),
+                {'role': 'assistant', 'content': 'Запомнил.'}]):
+            self.assertEqual(self.agent.run('Запомни: тестовый факт'), 'Запомнил.')
+        results = [m for m in self.agent.store.history('default') if m['role'] == 'tool']
+        self.assertEqual([m['tool_call_id'] for m in results], ['bad_memory', 'fixed_memory'])
+        self.assertFalse(json.loads(results[0]['content'])['ok'])
+        # A retry is no longer the first call and must still require owner approval.
+        pending = self.agent.tools.approvals.pending('default')
+        self.assertEqual(len(pending), 1)
+        self.assertEqual(pending[0]['arguments'], {'text': 'тестовый факт'})
+        self.agent.resolve_approval(pending[0]['id'], 'default', True)
+        with self.agent.store.connect() as db:
+            self.assertEqual([r[0] for r in db.execute('SELECT text FROM memories')], ['тестовый факт'])
+
     def test_compaction_preserves_complete_last_turn_and_archives(self):
         self.config.context_tokens = 14000
         history = []
@@ -150,16 +198,16 @@ class LabTests(unittest.TestCase):
             client.close()
 
     def test_sandbox_has_no_host_fallback(self):
-        with patch('assistant.sandbox.subprocess.run') as run:
-            run.return_value.returncode = 0
+        with patch('assistant.sandbox.bounded_run',return_value=(0,b'{"exit_code":0,"output":"ok","files":{}}')) as run:
             self.agent.tools.sandbox.run('echo ok', shell='pwsh')
-            args = run.call_args.args[0]
+            args = run.call_args_list[0].args[0]
             self.assertIn('--network=none', args)
             self.assertIn('--read-only', args)
             self.assertIn('--cap-drop=ALL', args)
-            self.assertIn('pwsh', args)
+            self.assertIn('pwsh', args[-1])
+            self.assertTrue(any('target=/input,readonly' in a for a in args))
             self.assertNotIn('/var/run/docker.sock', ' '.join(args))
-        with patch('assistant.sandbox.subprocess.run', side_effect=FileNotFoundError):
+        with patch('assistant.sandbox.bounded_run', side_effect=FileNotFoundError):
             with self.assertRaises(RuntimeError):
                 self.agent.tools.sandbox.run('echo ok')
 

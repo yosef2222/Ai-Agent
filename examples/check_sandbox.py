@@ -36,6 +36,7 @@ def main():
             assert mcp['content'][0]['text'] == 'MCP isolated'
         finally:
             client.close()
+            sandbox.close()
         print(json.dumps({'linux': linux, 'powershell': powershell,
             'readonly_root_denied': True, 'network_denied': True, 'timeout': timeout,
             'mcp_in_docker': mcp, 'status': 'PASS'}, ensure_ascii=False, indent=2))

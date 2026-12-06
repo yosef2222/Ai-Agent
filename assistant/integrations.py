@@ -6,14 +6,15 @@ import urllib.parse
 import urllib.request
 import uuid
 from zoneinfo import ZoneInfo
+from .http_security import safe_open, read_body
 
 
 def fetch(url, headers=None, data=None):
     if urllib.parse.urlparse(url).scheme not in {"http", "https"}:
         raise ValueError("Только HTTP(S)")
     req = urllib.request.Request(url, data=data, headers=headers or {})
-    with urllib.request.urlopen(req, timeout=20) as response:
-        body = response.read(2_000_001)
+    with safe_open(req, timeout=20) as response:
+        body = read_body(response)
         if len(body) > 2_000_000:
             raise ValueError("Ответ превышает 2 MB")
         return body.decode("utf-8")
@@ -59,6 +60,7 @@ def parse_date(value, timezone="Asia/Tomsk"):
 
 
 def ics_escape(text):
+    text=text.replace('\r\n','\n').replace('\r','\n')
     return text.replace('\\', '\\\\').replace('\n', '\\n').replace(';', '\\;').replace(',', '\\,')
 
 
@@ -158,8 +160,8 @@ def caldav_request(method, suffix='', body=None):
     if method == 'PUT':
         headers['If-None-Match'] = '*'
     req = urllib.request.Request(base.rstrip('/') + '/' + suffix, data=body, headers=headers, method=method)
-    with urllib.request.urlopen(req, timeout=20) as response:
-        result = response.read(2_000_001)
+    with safe_open(req, timeout=20) as response:
+        result = read_body(response)
         if len(result) > 2_000_000:
             raise ValueError('Ответ CalDAV превышает 2 MB')
         return result.decode()

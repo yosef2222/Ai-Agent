@@ -34,7 +34,7 @@ class ChatUI:
         print('  ' + self.paint('─' * max(1, self.width - 4), '38;5;24'))
         print('  ' + self.paint('Чат      ', '2') + session)
         print('  ' + self.paint('Backend  ', '2') + url)
-        print('  ' + self.paint('/exit — выход · Ctrl+C — завершить CLI', '2'))
+        print('  ' + self.paint('/help — команды · /exit — выход · Tab — дополнение', '2'))
         print()
 
     def prompt(self):
